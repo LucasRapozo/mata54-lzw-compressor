@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
+import binascii
 import hashlib
-import io
 import os
 import random
 import struct
@@ -11,8 +11,6 @@ import subprocess
 import sys
 import tempfile
 import time
-import zipfile
-import zlib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -83,23 +81,44 @@ def _make_bmp(width: int = 800, height: int = 600) -> bytes:
 
 
 def _make_zip_fixture(target_bytes: int) -> bytes:
+    """Monta um ZIP valido manualmente (metodo STORED) com payload de alta entropia.
+
+    O conteudo aleatorio simula dados ja comprimidos sem depender de nenhum
+    modulo de compressao, proibidos pela especificacao.
+    """
     rng = random.Random(101)
-    buf = io.BytesIO()
-    with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as zf:
-        zf.writestr("random_payload.bin", rng.randbytes(target_bytes))
-        zf.writestr("text_payload.txt", _make_text_corpus(65_536))
-    return buf.getvalue()
+    name = b"random_payload.bin"
+    data = rng.randbytes(target_bytes)
+    crc = binascii.crc32(data) & 0xFFFFFFFF
+    size = len(data)
+
+    # Local file header (assinatura 0x04034B50), metodo 0 = STORED
+    local = struct.pack(
+        "<IHHHHHIIIHH", 0x04034B50, 20, 0, 0, 0, 0, crc, size, size, len(name), 0
+    ) + name
+    # Central directory header (assinatura 0x02014B50) apontando para o offset 0
+    central = struct.pack(
+        "<IHHHHHHIIIHHHHHII",
+        0x02014B50, 20, 20, 0, 0, 0, 0, crc, size, size, len(name), 0, 0, 0, 0, 0, 0,
+    ) + name
+    cd_offset = len(local) + size
+    # End of central directory (assinatura 0x06054B50)
+    eocd = struct.pack(
+        "<IHHHHIIH", 0x06054B50, 0, 0, 1, 1, len(central), cd_offset, 0
+    )
+    return local + data + central + eocd
 
 
 def _make_pdf_fixture(target_bytes: int) -> bytes:
     rng = random.Random(202)
-    stream_data = zlib.compress(rng.randbytes(target_bytes), level=9)
+    # Stream binario de alta entropia simulando conteudo ja comprimido
+    stream_data = rng.randbytes(target_bytes)
     body = (
         b"%PDF-1.4\n%\xe2\xe3\xcf\xd3\n"
         b"1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n"
         b"2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n"
         b"3 0 obj\n<< /Type /Page /Parent 2 0 R /Contents 4 0 R >>\nendobj\n"
-        + f"4 0 obj\n<< /Length {len(stream_data)} /Filter /FlateDecode >>\nstream\n".encode("ascii")
+        + f"4 0 obj\n<< /Length {len(stream_data)} >>\nstream\n".encode("ascii")
         + stream_data
         + b"\nendstream\nendobj\ntrailer\n<< /Root 1 0 R >>\n%%EOF\n"
     )

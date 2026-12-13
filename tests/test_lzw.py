@@ -61,7 +61,11 @@ class TestProjectCompliance(unittest.TestCase):
         self.assertIn(b"\tchmod +x lzw_tool", mk_raw, "Makefile deve usar TAB real.")
 
     def test_no_forbidden_compression_imports_or_crlf_in_src(self) -> None:
-        targets = [ROOT / "lzw_tool", *sorted((ROOT / "src").glob("*.py"))]
+        targets = [
+            ROOT / "lzw_tool",
+            *sorted((ROOT / "src").glob("*.py")),
+            ROOT / "tests" / "benchmark.py",
+        ]
         for path in targets:
             raw = path.read_bytes()
             self.assertNotIn(b"\r", raw, f"{path.name} contem CRLF.")

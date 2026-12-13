@@ -150,8 +150,8 @@ Os resultados abaixo foram obtidos pela execução real de `python tests/benchma
 | Com redundância | `texto_puro.txt` | 600,000 | 107,199 | 0.1787 | -82.13% | 0.356 | 0.084 | SIM |
 | Com redundância | `codigo_fonte.py` | 400,000 | 231,779 | 0.5794 | -42.06% | 0.221 | 0.169 | SIM |
 | Com redundância | `imagem_rgb.bmp` | 1,440,054 | 883,886 | 0.6138 | -38.62% | 0.457 | 0.272 | SIM |
-| Já comprimido | `arquivo.zip` | 501,147 | 711,533 | 1.4198 | +41.98% | 0.250 | 0.231 | SIM |
-| Já comprimido | `documento.pdf` | 500,452 | 710,889 | 1.4205 | +42.05% | 0.228 | 0.172 | SIM |
+| Já comprimido | `arquivo.zip` | 500,134 | 710,261 | 1.4201 | +42.01% | 0.250 | 0.231 | SIM |
+| Já comprimido | `documento.pdf` | 500,270 | 710,610 | 1.4205 | +42.05% | 0.228 | 0.172 | SIM |
 | Já comprimido | `imagem.jpg` | 502,090 | 710,096 | 1.4143 | +41.43% | 0.252 | 0.210 | SIM |
 | Caso de borda | `vazio.bin` | 0 | 6 | N/A (0 B) | +6 B (cabeçalho) | 0.063 | 0.057 | SIM |
 | Caso de borda | `um_byte.bin` | 1 | 8 | 8.0000 | +700.00% | 0.057 | 0.063 | SIM |
