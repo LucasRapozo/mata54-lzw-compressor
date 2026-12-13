@@ -11,9 +11,22 @@ Implementação de compressor e descompressor sem perdas baseado no algoritmo **
 
 ## 1. Compilação (`make`) e Execução
 
-### 1.1 Preparação do Executável
+### 1.1 Pré-requisitos e Obtenção do Código
 
-Na raiz do repositório (ambiente Linux / Ubuntu 24.04 LTS), execute:
+- **Ambiente:** Linux (testado em Ubuntu 24.04 LTS) com **`make`** e **Python 3.12 ou superior** instalados (utilizando apenas a biblioteca padrão).
+  - Para conferir a versão do Python instalada:
+    ```bash
+    python3 --version
+    ```
+- **Obtenção do projeto:** clone o repositório ou baixe e extraia o arquivo `.zip` do projeto:
+  ```bash
+  git clone https://github.com/LucasRapozo/mata54-lzw-compressor.git
+  cd */mata54-lzw-compressor
+  ```
+
+### 1.2 Preparação do Executável
+
+Com python 3.12 ou superior instalados e o repositório adquirido, na raiz do repositório (mata54-lzw-compressor) execute:
 
 ```bash
 make
@@ -29,7 +42,7 @@ make benchmark  # Executa o benchmark end-to-end com arquivo de 20 MB (tests/ben
 make clean      # Remove __pycache__ e arquivos temporários locais
 ```
 
-### 1.2 Sintaxe da Linha de Comando (CLI)
+### 1.3 Sintaxe da Linha de Comando (CLI)
 
 ```bash
 ./lzw_tool [--debug] <MODO> <arquivo_entrada> <arquivo_saida>
