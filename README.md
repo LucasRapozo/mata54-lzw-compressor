@@ -141,30 +141,62 @@ Os códigos de 12 bits são empacotados em **ordem MSB-first** (bit mais signifi
 
 ---
 
-## 6. Resultados dos Testes Reais e Análise
+## 6. Resultados dos Testes e Análise
 
-Os resultados abaixo foram obtidos pela execução real de `python tests/benchmark.py` invocando `lzw_tool` via subprocesso, com verificação de integridade byte a byte e hash `MD5` em todas as entradas:
+### 6.1 Arquivos de Teste
+
+Para a tabela de taxas de compressão foram usados arquivos reais de cada categoria da especificação. Os casos de borda são gerados por programa, pois o próprio conteúdo é o que se quer testar.
+
+| Arquivo | Categoria | Origem |
+| --- | --- | --- |
+| `lista01.txt` | Com redundância | Texto extraído da Lista de Exercícios 01 de MATA54: `pdftotext -enc UTF-8 lista01.pdf lista01.txt` |
+| `test_lzw.py` | Com redundância | Cópia de [tests/test_lzw.py](tests/test_lzw.py) (código-fonte Python) |
+| `lista01_pag1.bmp` | Com redundância | Página 1 da lista a 100 dpi, BMP 24 bits (827×1170): `pdftoppm -f 1 -l 1 -r 100 lista01.pdf pag` e `convert pag-01.ppm -type TrueColor BMP3:lista01_pag1.bmp` |
+| `foto_celular.bmp` | Com redundância | Foto de celular (720×1280) convertida para BMP 24 bits: `convert foto_celular.jpg -type TrueColor BMP3:foto_celular.bmp` |
+| `fontes.zip` | Já comprimido | O próprio projeto compactado: `zip -9 -r -X fontes.zip lzw_tool Makefile README.md src tests -x '*__pycache__*'` |
+| `lista01.pdf` | Já comprimido | Lista de Exercícios 01 de MATA54 (PDF original) |
+| `foto_celular.jpg` | Já comprimido | Foto de celular, JPEG progressivo 720×1280, sem edição |
+| `vazio.bin`, `um_byte.bin`, `repetido_A.txt` | Caso de borda | Gerados: 0 bytes, 1 byte (`Z`) e 100.000 bytes `A` |
+| `grande_20mb.bin` | Caso de borda | Gerado por `_make_20mb_fixture()` de [tests/benchmark.py](tests/benchmark.py): 20 MiB de texto, registros JSON e blocos aleatórios |
+
+O PDF da lista (material da disciplina) e a foto (pessoal) não são versionados no repositório. Os comandos acima permitem gerar os arquivos derivados a partir de qualquer PDF ou foto equivalente. O ZIP é gerado com a ferramenta `zip` do sistema apenas para produzir a entrada de teste; o `lzw_tool` não usa nenhum módulo de compressão.
+
+### 6.2 Procedimento
+
+Cada arquivo foi comprimido e descomprimido pelo `lzw_tool` três vezes, e a tabela registra a mediana dos tempos. A integridade foi verificada por hash `MD5` e por comparação byte a byte entre o original e o arquivo restaurado. Ambiente: Python 3.12.3, na máquina de um dos integrantes da equipe.
+
+O alvo `make benchmark` executa uma verificação equivalente sobre arquivos sintéticos gerados por [tests/benchmark.py](tests/benchmark.py), sem depender de arquivos externos.
+
+### 6.3 Tabela de Taxas de Compressão
 
 | Categoria | Arquivo | Original (bytes) | Comprimido (bytes) | Taxa (Comp/Orig) | Variação | Tempo Comp (s) | Tempo Desc (s) | MD5 OK |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | :---: |
-| Com redundância | `texto_puro.txt` | 600,000 | 107,199 | 0.1787 | -82.13% | 0.356 | 0.084 | SIM |
-| Com redundância | `codigo_fonte.py` | 400,000 | 231,779 | 0.5794 | -42.06% | 0.221 | 0.169 | SIM |
-| Com redundância | `imagem_rgb.bmp` | 1,440,054 | 883,886 | 0.6138 | -38.62% | 0.457 | 0.272 | SIM |
-| Já comprimido | `arquivo.zip` | 500,134 | 710,261 | 1.4201 | +42.01% | 0.250 | 0.231 | SIM |
-| Já comprimido | `documento.pdf` | 500,270 | 710,610 | 1.4205 | +42.05% | 0.228 | 0.172 | SIM |
-| Já comprimido | `imagem.jpg` | 502,090 | 710,096 | 1.4143 | +41.43% | 0.252 | 0.210 | SIM |
-| Caso de borda | `vazio.bin` | 0 | 6 | N/A (0 B) | +6 B (cabeçalho) | 0.063 | 0.057 | SIM |
-| Caso de borda | `um_byte.bin` | 1 | 8 | 8.0000 | +700.00% | 0.057 | 0.063 | SIM |
-| Caso de borda | `repetido_A.txt` | 100,000 | 677 | 0.0068 | -99.32% | 0.082 | 0.077 | SIM |
-| Caso de borda (20 MB) | `grande_20mb.bin` | 20,971,520 | 9,274,355 | 0.4422 | -55.78% | 5.611 | 4.206 | SIM |
+| Com redundância | `lista01.txt` | 65,532 | 35,333 | 0.5392 | -46.08% | 0.049 | 0.040 | SIM |
+| Com redundância | `test_lzw.py` | 11,730 | 5,445 | 0.4642 | -53.58% | 0.034 | 0.035 | SIM |
+| Com redundância | `lista01_pag1.bmp` | 2,906,334 | 221,307 | 0.0761 | -92.39% | 0.357 | 0.081 | SIM |
+| Com redundância | `foto_celular.bmp` | 2,764,854 | 3,256,088 | 1.1777 | +17.77% | 0.711 | 0.534 | SIM |
+| Já comprimido | `fontes.zip` | 17,481 | 24,378 | 1.3945 | +39.45% | 0.033 | 0.032 | SIM |
+| Já comprimido | `lista01.pdf` | 306,343 | 431,174 | 1.4075 | +40.75% | 0.111 | 0.091 | SIM |
+| Já comprimido | `foto_celular.jpg` | 66,933 | 94,334 | 1.4094 | +40.94% | 0.047 | 0.044 | SIM |
+| Caso de borda | `vazio.bin` | 0 | 6 | N/A (0 B) | +6 B (cabeçalho) | 0.028 | 0.029 | SIM |
+| Caso de borda | `um_byte.bin` | 1 | 8 | 8.0000 | +700.00% | 0.032 | 0.030 | SIM |
+| Caso de borda | `repetido_A.txt` | 100,000 | 677 | 0.0068 | -99.32% | 0.041 | 0.027 | SIM |
+| Caso de borda (20 MB) | `grande_20mb.bin` | 20,971,520 | 9,274,355 | 0.4422 | -55.78% | 3.463 | 1.429 | SIM |
 
-### Análise dos Resultados
+### 6.4 Análise dos Resultados
 
-1. **Arquivos com redundância (`texto_puro.txt`, `codigo_fonte.py`, `imagem_rgb.bmp`):**
-   - O LZW obteve reduções expressivas de `-82.13%` em texto repetitivo, `-42.06%` em código-fonte Python e `-38.62%` em imagem BMP sem compressão, confirmando a eficácia do dicionário adaptativo de 12 bits em capturar prefixos frequentes.
-2. **Arquivos já comprimidos (`arquivo.zip`, `documento.pdf`, `imagem.jpg`):**
-   - Por possuírem alta entropia próxima do limite teórico, poucos prefixos se repetem antes do preenchimento do dicionário. Cada byte isolado passa a emitir um código de 12 bits (1,5 byte), levando à expansão esperada próxima de $12/8 = 1.5\times$ (taxas medidas entre `1.4143` e `1.4205`, ou cerca de `+42%`), com restauração 100% idêntica na descompressão.
-3. **Casos de borda e `KwKwK`:**
-   - `vazio.bin` gera exatamente os 6 bytes do cabeçalho `LZW1` e restaura `0` bytes; `um_byte.bin` gera 8 bytes (6 de cabeçalho + 2 bytes para o código único de 12 bits); e `repetido_A.txt` (100.000 bytes `'A'`) alcança taxa de `0.0068` (`-99.32%`), exercitando continuamente o caso especial `KwKwK`.
-4. **Desempenho em 20 MB (`grande_20mb.bin`):**
-   - Com **20.971.520 bytes (20 MiB)** misturando texto, registros estruturados e blocos de alta entropia que preenchem completamente as 4096 entradas do dicionário, o `lzw_tool` comprimiu em **5,611 s** e descomprimiu em **4,206 s** — aproximadamente **10x abaixo do limite de 60 segundos**, mantendo integridade `MD5` perfeita.
+Com códigos de 12 bits, cada código emitido custa 1,5 byte. O arquivo diminui quando, em média, cada código representa mais de 1,5 byte da entrada, e aumenta quando representa menos. Essa relação explica todos os resultados abaixo.
+
+1. **Texto e código-fonte (`lista01.txt`, `test_lzw.py`):**
+   - Reduções de `-46.08%` e `-53.58%`, com cada código representando em média 2,8 e 3,2 bytes, graças à repetição de palavras, palavras-chave e indentação.
+   - Em `lista01.txt`, o dicionário enche por volta do byte 10.900 e congela; o restante do texto é codificado apenas com as sequências aprendidas no início do arquivo. Em `test_lzw.py` (3.626 códigos emitidos), o dicionário não chega a encher.
+2. **Imagens BMP (`lista01_pag1.bmp`, `foto_celular.bmp`):**
+   - O resultado depende do conteúdo da imagem, e não do formato. A página da lista tem grandes áreas de fundo branco, isto é, longas sequências do mesmo byte, e cada código chega a representar em média 19,7 bytes (`-92.39%`).
+   - A foto de celular aumentou `+17.77%`. O ruído do sensor faz com que quase nenhuma sequência de pixels se repita exatamente, e cada código representa em média apenas 1,27 byte, abaixo do ponto de equilíbrio de 1,5. Além disso, o dicionário enche nos primeiros 10.000 bytes (menos de 0,4% da imagem) e congela com sequências do topo da foto, que pouco servem para o restante dela. Esse resultado mostra uma limitação da versão de largura fixa com congelamento: um dicionário maior ou a estratégia de reset se adaptariam melhor a imagens fotográficas.
+3. **Arquivos já comprimidos (`fontes.zip`, `lista01.pdf`, `foto_celular.jpg`):**
+   - Por terem alta entropia, quase todo byte gera um código próprio, e o tamanho se aproxima do limite de 1,5 vez previsto na especificação (taxas entre `1.3945` e `1.4094`).
+   - As taxas ficam um pouco abaixo de 1,5 porque cabeçalhos e metadados (nomes de arquivos no ZIP, estrutura textual do PDF, marcadores do JPEG) ainda contêm algumas repetições. Em todos os casos a restauração foi idêntica ao original.
+4. **Casos de borda:**
+   - `vazio.bin` gera exatamente os 6 bytes do cabeçalho `LZW1` e restaura 0 bytes; `um_byte.bin` gera 8 bytes (6 de cabeçalho e 2 para o único código de 12 bits); e `repetido_A.txt` (100.000 bytes `A`) alcança taxa de `0.0068` (`-99.32%`), exercitando continuamente o caso especial `KwKwK`.
+5. **Desempenho:**
+   - O arquivo de 20 MiB, que enche o dicionário, foi comprimido em **3,463 s** e descomprimido em **1,429 s**, muito abaixo do limite de 60 segundos da especificação, com integridade `MD5` confirmada. Entre os arquivos reais, o mais lento foi `foto_celular.bmp` (2,7 MB), com 0,711 s na compressão.
